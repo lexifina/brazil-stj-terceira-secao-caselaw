@@ -25,6 +25,7 @@ ap.add_argument('--max-files', type=int, default=0)
 ap.add_argument('--inflight', type=int, default=6, help='requests in flight; a new one starts at most every --crawl seconds')
 ap.add_argument('--log', default='', help='append output to this file (for a hidden, detached run)')
 ap.add_argument('--list-only', action='store_true', help='write resources.json for each dataset and stop')
+ap.add_argument('--min-free-gb', type=float, default=13.0, help='wait while the disk has less free space than this')
 a = ap.parse_args()
 if a.log:
     import sys
@@ -35,6 +36,10 @@ lock = threading.Lock()
 
 def get(url: str, timeout=900) -> bytes:
     err = None
+    import shutil
+    while shutil.disk_usage(a.out).free / 2**30 < a.min_free_gb:  # the disk is shared: wait for room, never fill it
+        print('disk below', a.min_free_gb, 'GB free; waiting', flush=True)
+        time.sleep(300)
     for i in range(6):
         with lock:  # request starts are spaced by the crawl delay, whatever is in flight
             wait = last[0] + a.crawl - time.time()
@@ -95,4 +100,5 @@ for ds in a.dataset or DATASETS:
         list(ex.map(one, todo))
     (d / 'FAILED.txt').write_text(chr(10).join(bad), encoding='utf-8')
     print('DONE', ds, done[0], 'failed', len(bad), flush=True)
-(Path(a.out) / 'FETCHED').write_text(time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+if not a.list_only:  # a listing is not a finished fetch
+    (Path(a.out) / 'FETCHED').write_text(time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))

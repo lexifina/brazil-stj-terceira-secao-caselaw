@@ -37,6 +37,8 @@ EPOCH_NOON = 12 * 3600
 ISO = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 COURT = 'Superior Tribunal de Justiça'
 DATASET_URL = 'https://dadosabertos.web.stj.jus.br/dataset/{}'
+TERMS_URL = 'https://bdjur.stj.jus.br/jspui/bitstream/2011/179190/Termo%20de%20Uso%20-%20Dados%20Abertos.pdf'
+TERMS = f'STJ Termo de Uso - Dados Abertos ({TERMS_URL}), accepted by Lexifina on 2026-11-07'
 CREDIT = 'Superior Tribunal de Justiça (STJ), Portal de Dados Abertos, licensed under Creative Commons Attribution (CC BY)'
 NAMES = {'stj-primeira-secao': ('the Primeira Seção', 'public law: the 1st and 2nd Turmas and the 1st Section'),
          'stj-segunda-secao': ('the Segunda Seção', 'private law: the 3rd and 4th Turmas and the 2nd Section'),
@@ -225,6 +227,102 @@ def render(r, res, ver, extra=()):
     return day, path, body, author, email, msg, rows, sorted(refs), miss
 
 
+def doc_files(group, mark, by_pub, first, last, n_refs, miss, today, fetched) -> dict:
+    """README, corpus.json, unresolved.csv and REPRODUCE.md of one repo, from its counts (build.py and refresh_docs.py)."""
+    where, what = NAMES[group]
+    gl_path = f'brazil/{group}/caselaw'
+    src = {'publisher': 'Superior Tribunal de Justiça, Portal de Dados Abertos (dadosabertos.web.stj.jus.br)',
+           'url': DATASET_URL.format('integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica'), 'fetched': fetched,
+           'licence': 'Creative Commons Attribution (CC BY), as the portal states for the dataset; court decisions are also outside '
+                      'copyright under Art. 8, IV of Lei 9.610/1998', 'credit': CREDIT, 'terms': TERMS}
+    docs = {}
+    docs['corpus.json'] = json.dumps({
+        'corpus': f'br/{group}/caselaw', 'path': gl_path, 'name': f'Case law: Brazil, Superior Tribunal de Justiça, {where} ({what})',
+        'label': f'Brazil case law (STJ, {where})', 'language': 'pt', 'kind': 'judgments', 'history': 'in-force',
+        'coverage': f'{mark} acórdãos of the STJ published in the Diário da Justiça from {first} with their full text, one file and one commit '
+                    f'each, dated the day decided ({by_pub} by the day published, where the text gives no date); {n_refs} citations of law linked to brazil-law.',
+        'history_from': first, 'record_to': fetched, 'checked_on': today,
+        'record_note': 'Court decisions, not laws: every commit is Kind: court. In-force is the day decided, or the day published where the text '
+                       'gives no decision date (Date-basis: published). Acórdãos only: the STJ\'s monocratic decisions are in the brazil-stj-monocraticas-* repos. '
+                       'The portal\'s íntegras of the Diário da Justiça start in January 2021; its separate 2008-2020 dataset is not '
+                       'fetched (about 12 hours at the portal\'s 10 s crawl delay), so earlier acórdãos are not in this record; '
+                       'for February to April 2022 it publishes the metadata but no texts, so those months are missing.',
+        'terms': TERMS,
+        'in_force_trailer': 'In-force', 'correction_trailer': 'Corrected', 'dates': {'commit': 'decided', 'time': '12:00 America/Sao_Paulo'},
+        'licence': 'CC BY', 'credit': CREDIT,
+        'source': src, 'overlay': {'path': f'judgments/{LAW_CORPUS}/<act>/<art>.jsonl', 'law_corpus': LAW_CORPUS}}, ensure_ascii=False, indent=2) + '\n'
+    docs['README.md'] = f"""# Brazilian case law: Superior Tribunal de Justiça, {where}
+
+Part of [lexifina/global-law](https://github.com/lexifina/global-law), one git history for every country's law: this is the case law of the Superior Tribunal de Justiça ({where}), Brazil, which global-law reads at `{gl_path}/`.
+
+Every acórdão of the STJ's {what} that the STJ's open-data portal publishes with its full text, as a git history: one file per
+acórdão, one commit per acórdão, dated the day it was decided where its text says so ({mark - by_pub:,}), else the day it was
+published in the Diário da Justiça ({by_pub:,}). {mark:,} acórdãos from {first} to {last}, as the portal held them on {fetched}.
+
+## Questions as git commands
+
+| Question | Command |
+|---|---|
+| An acórdão | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` |
+| By process | `grep -P '^REsp 1.772.086\\t' decision-index.tsv` · `git log --grep='^Docket: REsp 1.772.086$' --stat` |
+| By registration number | `grep -P '^201802644066\\t' decision-index.tsv` |
+| Acórdãos decided in a window | `git log --since=2024-03-01 --until=2024-03-31 --format='%ad %an' --date=short` |
+| Acórdãos applying art. 186 of the Código Civil | `cat judgments/brazil/national/acts/codigo-civil/art-0186.jsonl` |
+| The article as the court applied it | each overlay row's `law_commit` is the article's own version in brazil-law on the day decided (`law_record_from` when the acórdão is older than the record) |
+| Who wrote a line? | `git blame decisions/...`: each line is credited to the acórdão (class, number and appeal) |
+
+## Dates and authors
+The commit date is the day the acórdão was decided, at noon Brasília (`In-force:` and `Decided:`), where its text gives
+it: the session named in its opening paragraph ("em Sessão Virtual de 24/09/2026 a 01/10/2026" is decided on its last
+day) or the "data do julgamento". The portal's texts often leave out the header that carries the session date (most of
+2021 and 2022); those commits are dated the day the acórdão was published in the Diário da Justiça, have no `Decided:`
+and say so (`Date-basis: published`). `Published:` is always the publication day. The author is the STJ and the process (class,
+number, and the appeal decided: EDcl no REsp 1.772.086), at an address that cannot exist. These are court rulings, not
+laws: every commit is `Kind: court`.
+
+## The judgment overlay
+Links come from citations in the text ("art. 1.022 do CPC", "art. 5º, LV, da CF", "arts. 186 e 927 do Código Civil",
+"art. 33 da Lei n. 11.343/2006", "(CPC, art. 1.022)"), kept only where they land on an article file brazil-law holds. A
+bare "CPC" is the 2015 Code from 18 March 2016 and the 1973 Code before; a bare "CC" is the 2002 Code from 11 January
+2003. {n_refs:,} are linked.
+
+## Source and licence
+The acórdãos come from the STJ's open-data portal, dataset "Íntegras de Decisões Terminativas e Acórdãos do Diário da
+Justiça" (https://dadosabertos.web.stj.jus.br/dataset/integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica),
+which the STJ publishes under the Creative Commons Attribution licence (CC BY). Credit: {CREDIT}. Court decisions are
+also excluded from copyright in Brazil (Lei 9.610/1998, art. 8, IV). Texts are as the STJ publishes them; cases under
+judicial secrecy are not published. Use is also under the STJ's terms of use for its open data (Termo de Uso - Dados
+Abertos, {TERMS_URL}), accepted for Lexifina, which ask that the source be named. The arrangement of this repository is dedicated to the public domain under CC0 1.0.
+
+## What it does not show
+The STJ's monocratic decisions (they are in the brazil-stj-monocraticas-* repos), acórdãos published before January 2021
+(the portal's separate 2008-2020 dataset is not fetched: about 12 hours at its 10 s crawl delay), the months February to April 2022 (the portal has their metadata but no texts), acórdãos whose text the
+portal's daily file lacks, and links to acts brazil-law does not yet hold
+(counted in unresolved.csv).
+"""
+    docs['unresolved.csv'] = 'citations of law with no article linked (act or article not in brazil-law, or later than the decision)\n' + str(miss) + '\n'
+    docs['REPRODUCE.md'] = f"""# Reproducing this repository
+
+Input: the STJ open-data íntegras (metadadosAAAAMMDD.json and the day's text zip, from
+https://dadosabertos.web.stj.jus.br/dataset/integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica), fetched up
+to {fetched} by `tools/fetch.py` (dataset pages read as HTML, one request start per 10 seconds as robots.txt asks; the
+CKAN API is not used, robots.txt disallows it), under the CC BY licence of the dataset and the STJ's Termo de Uso - Dados
+Abertos ({TERMS_URL}, accepted), parsed by `tools/parse.py`; brazil-law `main` for the overlay
+(`tools/br_index.py`).
+
+```
+python tools/fetch.py <cache>
+python tools/parse.py <cache> <parsed>
+python tools/br_index.py <brazil-law clone>
+python tools/build.py {group} <parsed> <empty folder> --today {today} --fetched {fetched}
+```
+
+Gives {mark:,} acórdão commits and one documentation commit. Acórdãos published after the first build are appended
+by `tools/nightly.py` (same rendering), each pass with a documentation commit.
+"""
+    return docs
+
+
 def stamp(day: str, clamp: int) -> int:
     d0 = date.fromisoformat(day)
     if d0.year < 1970:
@@ -289,89 +387,7 @@ def main():
         docs[f'judgments/{LAW_CORPUS}/{p[:-3]}.jsonl'] = ''.join(json.dumps(x, ensure_ascii=False, sort_keys=True) + '\n' for x in rows)
     docs['decision-index.tsv'] = 'reference' + chr(9) + 'path' + chr(10) + ''.join(x + chr(10) for x in sorted(set(dindex)))
     n_refs = sum(len(v) for v in overlay.values())
-    where, what = NAMES[a.group]
-    gl_path = f'brazil/{a.group}/caselaw'
-    src = {'publisher': 'Superior Tribunal de Justiça, Portal de Dados Abertos (dadosabertos.web.stj.jus.br)',
-           'url': DATASET_URL.format('integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica'), 'fetched': a.fetched,
-           'licence': 'Creative Commons Attribution (CC BY), as the portal states for the dataset; court decisions are also outside '
-                      'copyright under Art. 8, IV of Lei 9.610/1998', 'credit': CREDIT}
-    docs['corpus.json'] = json.dumps({
-        'corpus': f'br/{a.group}/caselaw', 'path': gl_path, 'name': f'Case law: Brazil, Superior Tribunal de Justiça, {where} ({what})',
-        'label': f'Brazil case law (STJ, {where})', 'language': 'pt', 'kind': 'judgments', 'history': 'in-force',
-        'coverage': f'{mark} acórdãos of the STJ published in the Diário da Justiça from {first} with their full text, one file and one commit '
-                    f'each, dated the day decided ({by_pub} by the day published, where the text gives no date); {n_refs} citations of law linked to brazil-law.',
-        'history_from': first, 'record_to': a.fetched, 'checked_on': a.today,
-        'record_note': 'Court decisions, not laws: every commit is Kind: court. In-force is the day decided, or the day published where the text '
-                       'gives no decision date (Date-basis: published). Acórdãos only: the STJ\'s monocratic decisions are not in this record. '
-                       'The portal\'s íntegras start in January 2021: earlier acórdãos are not in this record.',
-        'in_force_trailer': 'In-force', 'correction_trailer': 'Corrected', 'dates': {'commit': 'decided', 'time': '12:00 America/Sao_Paulo'},
-        'licence': 'CC BY', 'credit': CREDIT,
-        'source': src, 'overlay': {'path': f'judgments/{LAW_CORPUS}/<act>/<art>.jsonl', 'law_corpus': LAW_CORPUS}}, ensure_ascii=False, indent=2) + '\n'
-    docs['README.md'] = f"""# Brazilian case law: Superior Tribunal de Justiça, {where}
-
-Part of [lexifina/global-law](https://github.com/lexifina/global-law), one git history for every country's law: this is the case law of the Superior Tribunal de Justiça ({where}), Brazil, which global-law reads at `{gl_path}/`.
-
-Every acórdão of the STJ's {what} that the STJ's open-data portal publishes with its full text, as a git history: one file per
-acórdão, one commit per acórdão, dated the day it was decided where its text says so ({mark - by_pub:,}), else the day it was
-published in the Diário da Justiça ({by_pub:,}). {mark:,} acórdãos from {first} to {last}, as the portal held them on {a.fetched}.
-
-## Questions as git commands
-
-| Question | Command |
-|---|---|
-| An acórdão | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` |
-| By process | `grep -P '^REsp 1.772.086\\t' decision-index.tsv` · `git log --grep='^Docket: REsp 1.772.086$' --stat` |
-| By registration number | `grep -P '^201802644066\\t' decision-index.tsv` |
-| Acórdãos decided in a window | `git log --since=2024-03-01 --until=2024-03-31 --format='%ad %an' --date=short` |
-| Acórdãos applying art. 186 of the Código Civil | `cat judgments/brazil/national/acts/codigo-civil/art-0186.jsonl` |
-| The article as the court applied it | each overlay row's `law_commit` is the article's own version in brazil-law on the day decided (`law_record_from` when the acórdão is older than the record) |
-| Who wrote a line? | `git blame decisions/...`: each line is credited to the acórdão (class, number and appeal) |
-
-## Dates and authors
-The commit date is the day the acórdão was decided, at noon Brasília (`In-force:` and `Decided:`), where its text gives
-it: the session named in its opening paragraph ("em Sessão Virtual de 24/09/2026 a 01/10/2026" is decided on its last
-day) or the "data do julgamento". The portal's texts often leave out the header that carries the session date (most of
-2021 and 2022); those commits are dated the day the acórdão was published in the Diário da Justiça, have no `Decided:`
-and say so (`Date-basis: published`). `Published:` is always the publication day. The author is the STJ and the process (class,
-number, and the appeal decided: EDcl no REsp 1.772.086), at an address that cannot exist. These are court rulings, not
-laws: every commit is `Kind: court`.
-
-## The judgment overlay
-Links come from citations in the text ("art. 1.022 do CPC", "art. 5º, LV, da CF", "arts. 186 e 927 do Código Civil",
-"art. 33 da Lei n. 11.343/2006", "(CPC, art. 1.022)"), kept only where they land on an article file brazil-law holds. A
-bare "CPC" is the 2015 Code from 18 March 2016 and the 1973 Code before; a bare "CC" is the 2002 Code from 11 January
-2003. {n_refs:,} are linked.
-
-## Source and licence
-The acórdãos come from the STJ's open-data portal, dataset "Íntegras de Decisões Terminativas e Acórdãos do Diário da
-Justiça" (https://dadosabertos.web.stj.jus.br/dataset/integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica),
-which the STJ publishes under the Creative Commons Attribution licence (CC BY). Credit: {CREDIT}. Court decisions are
-also excluded from copyright in Brazil (Lei 9.610/1998, art. 8, IV). Texts are as the STJ publishes them; cases under
-judicial secrecy are not published. The arrangement of this repository is dedicated to the public domain under CC0 1.0.
-
-## What it does not show
-The STJ's monocratic decisions (the portal publishes them too; they are not in this record), acórdãos published before
-January 2021, acórdãos whose text the portal's daily file lacks, and links to acts brazil-law does not yet hold
-(counted in unresolved.csv).
-"""
-    docs['unresolved.csv'] = 'citations of law with no article linked (act or article not in brazil-law, or later than the decision)\n' + str(miss) + '\n'
-    docs['REPRODUCE.md'] = f"""# Reproducing this repository
-
-Input: the STJ open-data íntegras (metadadosAAAAMMDD.json and the day's text zip, from
-https://dadosabertos.web.stj.jus.br/dataset/integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica), fetched up
-to {a.fetched} by `tools/fetch.py` (dataset pages read as HTML, one request start per 10 seconds as robots.txt asks; the
-CKAN API is not used, robots.txt disallows it), parsed by `tools/parse.py`; brazil-law `main` for the overlay
-(`tools/br_index.py`).
-
-```
-python tools/fetch.py <cache>
-python tools/parse.py <cache> <parsed>
-python tools/br_index.py <brazil-law clone>
-python tools/build.py {a.group} <parsed> <empty folder> --today {a.today} --fetched {a.fetched}
-```
-
-Gives {mark:,} acórdão commits and one documentation commit.
-"""
+    docs.update(doc_files(a.group, mark, by_pub, first, last, n_refs, miss, a.today, a.fetched))
     for f in ('fetch.py', 'parse.py', 'build.py', 'br_index.py'):
         docs[f'tools/{f}'] = (HERE / f).read_text(encoding='utf-8')
     ts = int(datetime.fromisoformat(a.today + 'T12:00:00-03:00').timestamp())

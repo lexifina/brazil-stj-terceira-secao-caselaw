@@ -3,8 +3,8 @@
 Part of [lexifina/global-law](https://github.com/lexifina/global-law), one git history for every country's law: this is the case law of the Superior Tribunal de Justiça (the Terceira Seção), Brazil, which global-law reads at `brazil/stj-terceira-secao/caselaw/`.
 
 Every acórdão of the STJ's criminal law: the 5th and 6th Turmas and the 3rd Section that the STJ's open-data portal publishes with its full text, as a git history: one file per
-acórdão, one commit per acórdão, dated the day it was decided where its text says so (0), else the day it was
-published in the Diário da Justiça (13,027). 13,027 acórdãos from 2021-02-01 to 2021-07-01, as the portal held them on 2026-11-07.
+acórdão, one commit per acórdão, dated the day it was decided where its text says so (1), else the day it was
+published in the Diário da Justiça (28,583). 28,584 acórdãos from 2021-02-01 to 2022-06-07, as the portal held them on 2026-11-07.
 
 ## Questions as git commands
 
@@ -31,16 +31,18 @@ laws: every commit is `Kind: court`.
 Links come from citations in the text ("art. 1.022 do CPC", "art. 5º, LV, da CF", "arts. 186 e 927 do Código Civil",
 "art. 33 da Lei n. 11.343/2006", "(CPC, art. 1.022)"), kept only where they land on an article file brazil-law holds. A
 bare "CPC" is the 2015 Code from 18 March 2016 and the 1973 Code before; a bare "CC" is the 2002 Code from 11 January
-2003. 50,081 are linked.
+2003. 110,087 are linked.
 
 ## Source and licence
 The acórdãos come from the STJ's open-data portal, dataset "Íntegras de Decisões Terminativas e Acórdãos do Diário da
 Justiça" (https://dadosabertos.web.stj.jus.br/dataset/integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica),
 which the STJ publishes under the Creative Commons Attribution licence (CC BY). Credit: Superior Tribunal de Justiça (STJ), Portal de Dados Abertos, licensed under Creative Commons Attribution (CC BY). Court decisions are
 also excluded from copyright in Brazil (Lei 9.610/1998, art. 8, IV). Texts are as the STJ publishes them; cases under
-judicial secrecy are not published. The arrangement of this repository is dedicated to the public domain under CC0 1.0.
+judicial secrecy are not published. Use is also under the STJ's terms of use for its open data (Termo de Uso - Dados
+Abertos, https://bdjur.stj.jus.br/jspui/bitstream/2011/179190/Termo%20de%20Uso%20-%20Dados%20Abertos.pdf), accepted for Lexifina, which ask that the source be named. The arrangement of this repository is dedicated to the public domain under CC0 1.0.
 
 ## What it does not show
-The STJ's monocratic decisions (the portal publishes them too; they are not in this record), acórdãos published before
-January 2021, acórdãos whose text the portal's daily file lacks, and links to acts brazil-law does not yet hold
+The STJ's monocratic decisions (they are in the brazil-stj-monocraticas-* repos), acórdãos published before January 2021
+(the portal's separate 2008-2020 dataset is not fetched: about 12 hours at its 10 s crawl delay), the months February to April 2022 (the portal has their metadata but no texts), acórdãos whose text the
+portal's daily file lacks, and links to acts brazil-law does not yet hold
 (counted in unresolved.csv).

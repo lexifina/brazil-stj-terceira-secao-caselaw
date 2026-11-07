@@ -29,7 +29,7 @@ import unicodedata
 import zipfile
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 MONTHS = {'janeiro': 1, 'fevereiro': 2, 'marco': 3, 'março': 3, 'abril': 4, 'maio': 5, 'junho': 6, 'julho': 7, 'agosto': 8,
@@ -166,9 +166,11 @@ def one(day: str, files: dict, out: str, dataset: str, only_acordaos: bool = Tru
             if not text:
                 stats['empty_text'] += 1
                 continue
-            pub = (x.get('dataPublicacao') or '')[:10]
-            if isinstance(x.get('dataPublicacao'), (int, float)):  # older files: ms since 1970
-                pub = date.fromtimestamp(x['dataPublicacao'] / 1000).isoformat()
+            dp = x.get('dataPublicacao')
+            if isinstance(dp, (int, float)) or (isinstance(dp, str) and dp.isdigit() and len(dp) > 8):  # ms since 1970
+                pub = datetime.fromtimestamp(int(dp) / 1000, tz=timezone.utc).date().isoformat()  # midnight UTC of the day
+            else:
+                pub = (dp or '')[:10]
             if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', pub):
                 stats['no_pub_date'] += 1
                 continue
@@ -177,7 +179,7 @@ def one(day: str, files: dict, out: str, dataset: str, only_acordaos: bool = Tru
             proc = re.sub(r'\s+', ' ', (x.get('processo') or '').strip())
             rows.append({'seq': int(seq), 'published': pub, 'decided': dec, 'tipo': tipo, 'registro': (x.get('numeroRegistro') or '').strip(),
                          'processo': proc, 'recurso': (x.get('recurso') or '').strip() or None,
-                         'ministro': (x.get('NM_MINISTRO') or '').strip() or None, 'teor': x.get('teor'),
+                         'ministro': (x.get('NM_MINISTRO') or x.get('ministro') or '').strip() or None, 'teor': x.get('teor'),
                          'descricao': x.get('descricaoMonocratica'), 'assuntos': x.get('assuntos'), 'orgao': orgao,
                          'recebido': x.get('dataRecebimento'), 'distribuido': x.get('dataDistribuição') or x.get('dataDistribuicao'),
                          'dataset': dataset, 'text': text})
@@ -233,6 +235,8 @@ def split(out: Path, seat: dict):
             for line in fh:
                 r = json.loads(line)
                 g = group_for(r, seat, by_minister)
+                if not (r.get('tipo') or '').upper().startswith('AC'):  # monocratic decisions: their own groups (repos)
+                    g = 'mono-' + g
                 by[g].append(line)
         for g, lines in by.items():
             gd = out / g
