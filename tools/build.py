@@ -162,12 +162,17 @@ def day_of(r) -> str:
     return r['decided'] if r.get('decided') and ISO.match(r['decided']) else r['published']
 
 
-def render(r, res, ver, extra=()):
+def render(r, res, ver, extra=(), layout='class'):
     day = day_of(r)
     cls, num, doc = docket_of(r)
     title = title_of(r)
     orgao = r.get('orgao') or None
-    path = f"decisions/{day[:4]}/{slug(cls).lower() or 'outros'}/{slug(cls) or 'STJ'}-{num or 'sn'}-{r['seq']}.md"
+    # One folder per day (no git tree grows past a day's decisions): the acórdãos from 2023 and the monocratic decisions
+    # from April 2021; before those, one folder per year and class (decisions/2021/resp/...), as the first builds wrote them.
+    if day >= ('2021-04-01' if layout == 'day' else '2023-01-01'):
+        path = f"decisions/{day[:4]}/{day[5:7]}/{day[8:10]}/{slug(cls) or 'STJ'}-{num or 'sn'}-{r['seq']}.md"
+    else:
+        path = f"decisions/{day[:4]}/{slug(cls).lower() or 'outros'}/{slug(cls) or 'STJ'}-{num or 'sn'}-{r['seq']}.md"
     cites = res.from_text(r['text'], day)
     kept = [(p, how) for p, how in cites if not ver.get(p) or ver[p][0][0] <= day]
     miss = len(cites) - len(kept)
@@ -263,7 +268,7 @@ published in the Diário da Justiça ({by_pub:,}). {mark:,} acórdãos from {fir
 
 | Question | Command |
 |---|---|
-| An acórdão | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` |
+| An acórdão | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` (from 2023: `decisions/<year>/<month>/<day>/<Class>-<number>-<document>.md`) |
 | By process | `grep -P '^REsp 1.772.086\\t' decision-index.tsv` · `git log --grep='^Docket: REsp 1.772.086$' --stat` |
 | By registration number | `grep -P '^201802644066\\t' decision-index.tsv` |
 | Acórdãos decided in a window | `git log --since=2024-03-01 --until=2024-03-31 --format='%ad %an' --date=short` |

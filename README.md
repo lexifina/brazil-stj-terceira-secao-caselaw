@@ -3,14 +3,14 @@
 Part of [lexifina/global-law](https://github.com/lexifina/global-law), one git history for every country's law: this is the case law of the Superior Tribunal de Justiça (the Terceira Seção), Brazil, which global-law reads at `brazil/stj-terceira-secao/caselaw/`.
 
 Every acórdão of the STJ's criminal law: the 5th and 6th Turmas and the 3rd Section that the STJ's open-data portal publishes with its full text, as a git history: one file per
-acórdão, one commit per acórdão, dated the day it was decided where its text says so (1), else the day it was
-published in the Diário da Justiça (28,583). 28,584 acórdãos from 2021-02-01 to 2022-06-07, as the portal held them on 2026-11-07.
+acórdão, one commit per acórdão, dated the day it was decided where its text says so (1,713), else the day it was
+published in the Diário da Justiça (41,535). 43,248 acórdãos from 2021-02-01 to 2022-12-27, as the portal held them on 2026-11-07.
 
 ## Questions as git commands
 
 | Question | Command |
 |---|---|
-| An acórdão | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` |
+| An acórdão | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` (from 2023: `decisions/<year>/<month>/<day>/<Class>-<number>-<document>.md`) |
 | By process | `grep -P '^REsp 1.772.086\t' decision-index.tsv` · `git log --grep='^Docket: REsp 1.772.086$' --stat` |
 | By registration number | `grep -P '^201802644066\t' decision-index.tsv` |
 | Acórdãos decided in a window | `git log --since=2024-03-01 --until=2024-03-31 --format='%ad %an' --date=short` |
@@ -31,7 +31,7 @@ laws: every commit is `Kind: court`.
 Links come from citations in the text ("art. 1.022 do CPC", "art. 5º, LV, da CF", "arts. 186 e 927 do Código Civil",
 "art. 33 da Lei n. 11.343/2006", "(CPC, art. 1.022)"), kept only where they land on an article file brazil-law holds. A
 bare "CPC" is the 2015 Code from 18 March 2016 and the 1973 Code before; a bare "CC" is the 2002 Code from 11 January
-2003. 110,087 are linked.
+2003. 165,395 are linked.
 
 ## Source and licence
 The acórdãos come from the STJ's open-data portal, dataset "Íntegras de Decisões Terminativas e Acórdãos do Diário da
