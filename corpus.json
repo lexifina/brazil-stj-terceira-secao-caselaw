@@ -1,0 +1,33 @@
+{
+  "corpus": "br/stj-terceira-secao/caselaw",
+  "path": "brazil/stj-terceira-secao/caselaw",
+  "name": "Case law: Brazil, Superior Tribunal de Justiça, the Terceira Seção (criminal law: the 5th and 6th Turmas and the 3rd Section)",
+  "label": "Brazil case law (STJ, the Terceira Seção)",
+  "language": "pt",
+  "kind": "judgments",
+  "history": "in-force",
+  "coverage": "13027 acórdãos of the STJ published in the Diário da Justiça from 2021-02-01 with their full text, one file and one commit each, dated the day decided (13027 by the day published, where the text gives no date); 50081 citations of law linked to brazil-law.",
+  "history_from": "2021-02-01",
+  "record_to": "2026-11-07",
+  "checked_on": "2026-11-07",
+  "record_note": "Court decisions, not laws: every commit is Kind: court. In-force is the day decided, or the day published where the text gives no decision date (Date-basis: published). Acórdãos only: the STJ's monocratic decisions are not in this record. The portal's íntegras start in January 2021: earlier acórdãos are not in this record.",
+  "in_force_trailer": "In-force",
+  "correction_trailer": "Corrected",
+  "dates": {
+    "commit": "decided",
+    "time": "12:00 America/Sao_Paulo"
+  },
+  "licence": "CC BY",
+  "credit": "Superior Tribunal de Justiça (STJ), Portal de Dados Abertos, licensed under Creative Commons Attribution (CC BY)",
+  "source": {
+    "publisher": "Superior Tribunal de Justiça, Portal de Dados Abertos (dadosabertos.web.stj.jus.br)",
+    "url": "https://dadosabertos.web.stj.jus.br/dataset/integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica",
+    "fetched": "2026-11-07",
+    "licence": "Creative Commons Attribution (CC BY), as the portal states for the dataset; court decisions are also outside copyright under Art. 8, IV of Lei 9.610/1998",
+    "credit": "Superior Tribunal de Justiça (STJ), Portal de Dados Abertos, licensed under Creative Commons Attribution (CC BY)"
+  },
+  "overlay": {
+    "path": "judgments/brazil/national/acts/<act>/<art>.jsonl",
+    "law_corpus": "brazil/national/acts"
+  }
+}
