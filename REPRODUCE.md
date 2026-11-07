@@ -14,5 +14,5 @@ python tools/br_index.py <brazil-law clone>
 python tools/build.py stj-terceira-secao <parsed> <empty folder> --today 2026-11-07 --fetched 2026-11-07
 ```
 
-Gives 43,248 acórdão commits and one documentation commit. Acórdãos published after the first build are appended
+Gives 79,302 acórdão commits and one documentation commit. Acórdãos published after the first build are appended
 by `tools/nightly.py` (same rendering), each pass with a documentation commit.
